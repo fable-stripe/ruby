@@ -1363,7 +1363,7 @@ rb_method_def_local_hooks(rb_method_definition_t *def, rb_ractor_t *cr, bool cre
 }
 
 // Enable "local" (targeted) tracepoint
-static VALUE
+VALUE
 rb_tracepoint_enable_for_target(VALUE tpval, VALUE target, VALUE target_line)
 {
     rb_tp_t *tp = tpptr(tpval);
@@ -1435,6 +1435,40 @@ rb_tracepoint_enable_for_target(VALUE tpval, VALUE target, VALUE target_line)
     }
 
     return Qnil;
+}
+
+VALUE
+rb_tracepoint_add_target(VALUE tpval, VALUE target)
+{
+    rb_tp_t *tp = tpptr(tpval);
+    const rb_iseq_t *iseq = iseq_of(target);
+    int n = 0;
+
+    if (tp->local_target_set == Qfalse) {
+        RB_OBJ_WRITE(tpval, &tp->local_target_set, rb_obj_hide(rb_ident_hash_new()));
+    }
+
+    RB_VM_LOCKING() {
+        rb_vm_barrier();
+        n = rb_iseq_add_local_tracepoint_recursively(iseq, tp->events, tpval, 0, false);
+        if (n > 0) {
+            rb_hash_aset(tp->local_target_set, (VALUE)iseq, Qtrue);
+            if (!tp->tracing) {
+                rb_yjit_tracing_invalidate_all();
+                rb_zjit_tracing_invalidate_all();
+                rb_ractor_targeted_hooks_incr(tp->ractor);
+                if (tp->events & ISEQ_TRACE_EVENTS) {
+                    ruby_vm_iseq_events_enabled++;
+                }
+                if ((tp->events & RUBY_EVENT_C_CALL) || (tp->events & RUBY_EVENT_C_RETURN)) {
+                    ruby_vm_c_events_enabled++;
+                }
+                tp->tracing = 1;
+            }
+        }
+    }
+
+    return INT2FIX(n);
 }
 
 static int

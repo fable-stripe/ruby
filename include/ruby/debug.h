@@ -433,6 +433,8 @@ VALUE rb_tracepoint_new(VALUE target_thread_not_supported_yet, rb_event_flag_t e
  * @post       Trace(s) defined by `tpval` start.
  */
 VALUE rb_tracepoint_enable(VALUE tpval);
+VALUE rb_tracepoint_enable_for_target(VALUE tpval, VALUE target, VALUE target_line);
+VALUE rb_tracepoint_add_target(VALUE tpval, VALUE target);
 
 /**
  * Stops (disables) an already running instance of TracePoint.
