@@ -565,6 +565,8 @@ struct rb_iseq_constant_body {
     // ZJIT stores some data on each iseq.
     void *zjit_payload;
 #endif
+
+    void *typecheck;
 };
 
 /* T_IMEMO/iseq */
@@ -920,6 +922,15 @@ typedef struct rb_control_frame_struct {
     VALUE *bp_check;        // cfp[7]
 #endif
 } rb_control_frame_t;
+
+typedef void (*rb_native_tc_entry_func_t)(struct rb_execution_context_struct *ec, rb_control_frame_t *cfp, void *data);
+typedef void (*rb_native_tc_return_func_t)(struct rb_execution_context_struct *ec, rb_control_frame_t *cfp, void *data, VALUE retval);
+extern rb_native_tc_entry_func_t rb_native_tc_entry;
+extern rb_native_tc_return_func_t rb_native_tc_return;
+RUBY_SYMBOL_EXPORT_BEGIN
+void rb_native_tc_set_hooks(rb_native_tc_entry_func_t entry, rb_native_tc_return_func_t ret);
+void rb_native_tc_attach(VALUE iseqw, void *data);
+RUBY_SYMBOL_EXPORT_END
 
 extern const rb_data_type_t ruby_threadptr_data_type;
 
